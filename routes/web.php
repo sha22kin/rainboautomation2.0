@@ -83,6 +83,17 @@ Route::post('/courses/requests/{id}/cancel','cancelCourseRequest')->middleware([
 Route::group(['prefix'=>'admin', 'as'=>'erp.','middleware'=>['auth','role:admin']], function(){
 Route::get('/',[ErpController::class,'dashboard'])->name('dashboard');
 Route::get('/reports',[ErpController::class,'reports'])->name('reports');
+// Growth CRM (design file served as it is; its data API saves to the database)
+Route::get('/crm',[\App\Http\Controllers\Cms\CrmController::class,'page'])->name('crm');
+Route::get('/crm/app',[\App\Http\Controllers\Cms\CrmController::class,'app'])->name('crm.app');
+Route::get('/crm/api/session',[\App\Http\Controllers\Cms\CrmController::class,'session'])->name('crm.session');
+Route::get('/crm/api/state',[\App\Http\Controllers\Cms\CrmController::class,'state'])->name('crm.state');
+Route::put('/crm/api/state',[\App\Http\Controllers\Cms\CrmController::class,'saveState'])->middleware('throttle:120,1')->name('crm.saveState');
+Route::post('/crm/api/logout',[\App\Http\Controllers\Cms\CrmController::class,'logout'])->name('crm.logout');
+Route::get('/crm/export/excel',[\App\Http\Controllers\Cms\CrmController::class,'excel'])->name('crm.excel');
+Route::get('/marketing-crm',[\App\Http\Controllers\Cms\CrmController::class,'marketingPage'])->name('marketingCrm');
+Route::get('/marketing-crm/app',[\App\Http\Controllers\Cms\CrmController::class,'marketingApp'])->name('marketingCrm.app');
+Route::put('/marketing-crm/api/state',[\App\Http\Controllers\Cms\CrmController::class,'marketingSaveState'])->middleware('throttle:120,1')->name('marketingCrm.saveState');
 Route::get('/settings',[ErpController::class,'settings'])->name('settings');
 Route::post('/settings',[ErpController::class,'saveSettings'])->name('saveSettings');
 Route::post('/settings/reset',[ErpController::class,'resetData'])->name('resetData');
