@@ -6,6 +6,57 @@ use Auth;
 trait UserPermission{
 	public function checkRequestPermission(){
 
+		// Super Admin: every page. No role: only the website overview and own profile (App\Support\Access)
+		if(\App\Support\Access::isSuper()){
+			return;
+		}
+		if(!Permission::find(Auth::user()->permission_id)){
+			if(\Route::is('admin.dashboard') || \Route::is('admin.myProfile')){
+				return;
+			}
+			return abort('401');
+		}
+		// Registered Students / Course Requests (ERP sidebar): their own permissions
+		$grants = json_decode(Permission::find(Auth::user()->permission_id)->permission, true) ?: [];
+		if(
+			empty($grants['studentAccounts']['list']) && (\Route::is('admin.studentAccounts') || \Route::is('admin.studentAccountsView')) ||
+			empty($grants['studentAccounts']['edit']) && \Route::is('admin.studentAccountsAction') && request()->route('action') !== 'delete' ||
+			empty($grants['studentAccounts']['delete']) && \Route::is('admin.studentAccountsAction') && request()->route('action') === 'delete' ||
+			empty($grants['courseRequests']['list']) && \Route::is('admin.courseRequests') ||
+			empty($grants['courseRequests']['edit']) && \Route::is('admin.courseRequestsAction')
+		){
+			return abort('401');
+		}
+
+		// Website sections: open the list = "list"; create / edit / save = "add"; delete = "delete"
+		// (route => permission group; the action is the {action} part of the address)
+		$sections = [
+			'admin.pagesAction' => 'pages', 'admin.postsAction' => 'posts', 'admin.servicesAction' => 'services',
+			'admin.clientsAction' => 'clients', 'admin.brandsAction' => 'brands', 'admin.slidersAction' => 'sliders',
+			'admin.slideAction' => 'sliders', 'admin.galleriesAction' => 'galleries', 'admin.menusAction' => 'menus',
+			'admin.menusItemsAction' => 'menus', 'admin.menusItemsPost' => 'menus',
+		];
+		foreach($sections as $routeName => $group){
+			if(\Route::is($routeName)){
+				$need = request()->route('action') === 'delete' ? 'delete' : 'add';
+				if(empty($grants[$group][$need])) return abort('401');
+			}
+		}
+		$need = [
+			'admin.usersCustomer' => ['users', 'list'],
+			'admin.themeSetting' => ['themeSetting', 'list'],
+			'admin.subscribes' => ['subscribe', 'list'],
+			'admin.mediesCreate' => ['medies', 'add'], 'admin.mediesFileUpload' => ['medies', 'add'], 'admin.mediesEdit' => ['medies', 'add'],
+		];
+		foreach($need as $routeName => [$group, $action]){
+			if(\Route::is($routeName) && empty($grants[$group][$action])) return abort('401');
+		}
+		if(\Route::is('admin.usersCustomerAction')){
+			$act = request()->route('action');
+			$action = $act === 'create' ? 'add' : ($act === 'delete' ? 'delete' : 'update');
+			if(empty($grants['users'][$action])) return abort('401');
+		}
+
 		if($activeRole =Permission::find(Auth::user()->permission_id)){
 			if(
 				
@@ -25,11 +76,6 @@ trait UserPermission{
 				empty(json_decode($activeRole->permission, true)['pages']['add']) && \Route::is('admin.contactLocations') ||
 				empty(json_decode($activeRole->permission, true)['pages']['add']) && \Route::is('admin.homeWhy') ||
 				empty(json_decode($activeRole->permission, true)['pages']['add']) && \Route::is('admin.homeWhyAction') ||
-				empty(json_decode($activeRole->permission, true)['pages']['add']) && \Route::is('admin.studentAccounts') ||
-				empty(json_decode($activeRole->permission, true)['pages']['add']) && \Route::is('admin.studentAccountsAction') ||
-				empty(json_decode($activeRole->permission, true)['pages']['add']) && \Route::is('admin.studentAccountsView') ||
-				empty(json_decode($activeRole->permission, true)['pages']['add']) && \Route::is('admin.courseRequests') ||
-				empty(json_decode($activeRole->permission, true)['pages']['add']) && \Route::is('admin.courseRequestsAction') ||
 				empty(json_decode($activeRole->permission, true)['pages']['add']) && \Route::is('admin.industrialCapabilities') ||
 				empty(json_decode($activeRole->permission, true)['pages']['add']) && \Route::is('admin.trainingCourses') ||
 				empty(json_decode($activeRole->permission, true)['pages']['add']) && \Route::is('admin.trainingCoursesAction') ||

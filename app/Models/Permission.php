@@ -28,6 +28,8 @@ class Permission extends Model
      * 
      ****/
 
+    protected $casts = ['is_super' => 'boolean'];
+
     public function users(){
     	return $this->hasMany(User::class);
     }

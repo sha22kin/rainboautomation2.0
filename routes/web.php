@@ -80,7 +80,7 @@ Route::post('/courses/requests/{id}/cancel','cancelCourseRequest')->middleware([
 });
 
 // Training ERP (CMS design)
-Route::group(['prefix'=>'admin', 'as'=>'erp.','middleware'=>['auth','role:admin']], function(){
+Route::group(['prefix'=>'admin', 'as'=>'erp.','middleware'=>['auth','role:admin','erp.access']], function(){
 Route::get('/',[ErpController::class,'dashboard'])->name('dashboard');
 Route::get('/reports',[ErpController::class,'reports'])->name('reports');
 // Growth CRM (design file served as it is; its data API saves to the database)
@@ -95,6 +95,18 @@ Route::get('/marketing-crm',[\App\Http\Controllers\Cms\CrmController::class,'mar
 Route::get('/marketing-crm/app',[\App\Http\Controllers\Cms\CrmController::class,'marketingApp'])->name('marketingCrm.app');
 Route::put('/marketing-crm/api/state',[\App\Http\Controllers\Cms\CrmController::class,'marketingSaveState'])->middleware('throttle:120,1')->name('marketingCrm.saveState');
 Route::get('/settings',[ErpController::class,'settings'])->name('settings');
+// Admin users and roles & permissions of the whole admin (App\Support\Access)
+Route::get('/access',[\App\Http\Controllers\Cms\AccessController::class,'index'])->name('access');
+Route::get('/access/users/create',[\App\Http\Controllers\Cms\AccessController::class,'createUser'])->name('access.users.create');
+Route::post('/access/users',[\App\Http\Controllers\Cms\AccessController::class,'storeUser'])->middleware('throttle:30,1')->name('access.users.store');
+Route::get('/access/users/{id}/edit',[\App\Http\Controllers\Cms\AccessController::class,'editUser'])->whereNumber('id')->name('access.users.edit');
+Route::post('/access/users/{id}',[\App\Http\Controllers\Cms\AccessController::class,'updateUser'])->whereNumber('id')->middleware('throttle:30,1')->name('access.users.update');
+Route::post('/access/users/{id}/delete',[\App\Http\Controllers\Cms\AccessController::class,'deleteUser'])->whereNumber('id')->name('access.users.delete');
+Route::get('/access/roles/create',[\App\Http\Controllers\Cms\AccessController::class,'createRole'])->name('access.roles.create');
+Route::post('/access/roles',[\App\Http\Controllers\Cms\AccessController::class,'storeRole'])->name('access.roles.store');
+Route::get('/access/roles/{id}/edit',[\App\Http\Controllers\Cms\AccessController::class,'editRole'])->whereNumber('id')->name('access.roles.edit');
+Route::post('/access/roles/{id}',[\App\Http\Controllers\Cms\AccessController::class,'updateRole'])->whereNumber('id')->name('access.roles.update');
+Route::post('/access/roles/{id}/delete',[\App\Http\Controllers\Cms\AccessController::class,'deleteRole'])->whereNumber('id')->name('access.roles.delete');
 Route::post('/settings',[ErpController::class,'saveSettings'])->name('saveSettings');
 Route::post('/settings/reset',[ErpController::class,'resetData'])->name('resetData');
 Route::get('/export/{kind}',[ErpController::class,'export'])->name('export');
@@ -224,14 +236,15 @@ Route::any('/menus/items/{action}/{id}',[MenusController::class,'menusItemsActio
 
 
 //User Management
-Route::get('/users/admin/',[AdminController::class,'usersAdmin'])->name('usersAdmin');
-Route::any('/users/admin/{action}/{id?}',[AdminController::class,'usersAdminAction'])->name('usersAdminAction');
+// Admin users and roles are managed in one place for the whole admin: Settings & Access (/admin/access)
+Route::get('/users/admin/',fn()=>redirect()->route('erp.access'))->name('usersAdmin');
+Route::any('/users/admin/{action}/{id?}',fn()=>redirect()->route('erp.access'))->name('usersAdminAction');
 
 Route::get('/users/customer/',[AdminController::class,'usersCustomer'])->name('usersCustomer');
 Route::any('/users/customer/{action}/{id?}',[AdminController::class,'usersCustomerAction'])->name('usersCustomerAction');
 
-Route::get('/users/roles',[AdminController::class,'userRoles'])->name('userRoles');
-Route::any('/users/roles/{action}/{id?}',[AdminController::class,'userRoleAction'])->name('userRoleAction');
+Route::get('/users/roles',fn()=>redirect(route('erp.access').'#roles'))->name('userRoles');
+Route::any('/users/roles/{action}/{id?}',fn()=>redirect(route('erp.access').'#roles'))->name('userRoleAction');
 
 Route::get('/subscribes',[AdminController::class,'subscribes'])->name('subscribes');
 

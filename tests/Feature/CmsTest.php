@@ -75,9 +75,12 @@ class CmsTest extends TestCase
     public function test_every_website_page_renders_inside_the_cms(): void
     {
         $this->actingAs($this->admin());
-        foreach (['dashboard', 'my-profile', 'medies', 'pages', 'contact-locations', 'industrial-capabilities', 'solar-solution', 'services-page', 'training-courses', 'training-page', 'training-inquiries', 'posts', 'posts/categories', 'posts/tags', 'posts/comments/all', 'services', 'services/categories', 'clients', 'brands', 'sliders', 'galleries', 'theme-setting', 'menus', 'users/admin', 'users/customer', 'users/roles', 'subscribes', 'setting/general', 'setting/mail', 'setting/sms', 'setting/social'] as $page) {
+        foreach (['dashboard', 'my-profile', 'medies', 'pages', 'contact-locations', 'industrial-capabilities', 'solar-solution', 'services-page', 'training-courses', 'training-page', 'training-inquiries', 'posts', 'posts/categories', 'posts/tags', 'posts/comments/all', 'services', 'services/categories', 'clients', 'brands', 'sliders', 'galleries', 'theme-setting', 'menus', 'users/customer', 'subscribes', 'setting/general', 'setting/mail', 'setting/sms', 'setting/social'] as $page) {
             $this->get('/admin/website/'.$page)->assertOk()->assertSee('cms-website.css', false)->assertSee('id="websiteMenu"', false);
         }
+        // Admin users and roles: one page for the whole admin
+        $this->get('/admin/website/users/admin')->assertRedirect(route('erp.access'));
+        $this->get('/admin/website/users/roles')->assertRedirect(route('erp.access').'#roles');
     }
 
     public function test_student_admission_keeps_the_course_fee_and_tracks_dues(): void

@@ -46,8 +46,7 @@ class WebsiteMenu
                 ['Theme Setting', 'admin.themeSetting', [], ['admin/website/theme-setting*'], ['themeSetting', 'list']],
             ],
             'Users' => [
-                ['Administrator Users', 'admin.usersAdmin', [], ['admin/website/users/admin*'], ['adminUsers', 'list']],
-                ['Roles & Permissions', 'admin.userRoles', [], ['admin/website/users/roles*'], ['adminRoles', 'list']],
+                ['Admin Users & Roles', 'erp.access', [], ['admin/access*'], ['adminUsers', 'list']],
                 ['Customer Users', 'admin.usersCustomer', [], ['admin/website/users/customer*'], ['users', 'list']],
                 ['Subscribers', 'admin.subscribes', [], ['admin/website/subscribes*'], ['subscribe', 'list']],
             ],
@@ -67,12 +66,12 @@ class WebsiteMenu
     }
 
     public static function can($group, $key){
-        return isset(static::permissions()[$group][$key]);
+        return Access::can($group, $key);
     }
 
     // Groups with only the items this user may open
     public static function visibleGroups(){
-        $hasRole = (bool) Auth::user()?->permission;
+        $hasRole = (bool) Auth::user()?->permission || Access::isSuper();
         $groups = [];
         foreach(static::groups() as $name => $items){
             $items = array_values(array_filter($items, fn ($item) => $item[4] === null || ($hasRole && static::can(...$item[4]))));
@@ -108,6 +107,11 @@ class WebsiteMenu
 
     // ERP sidebar "Registered Students" link (same permission as the other Website pages)
     public static function canStudentAccounts(){
-        return (bool) Auth::user()?->permission && static::can('pages', 'add');
+        return Access::can('studentAccounts', 'list');
+    }
+
+    // ERP sidebar "Course Requests" link
+    public static function canCourseRequests(){
+        return Access::can('courseRequests', 'list');
     }
 }

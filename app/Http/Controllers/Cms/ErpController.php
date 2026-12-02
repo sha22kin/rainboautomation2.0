@@ -309,7 +309,7 @@ class ErpController extends Controller
     }
 
     public function settings(){
-        return view('cms.erp.settings', ['branch' => Setting::get('branch', 'Training Center')]);
+        return view('cms.erp.settings', ['branch' => Setting::get('branch', 'Training Center')] + AccessController::lists());
     }
 
     public function saveSettings(Request $r){
@@ -321,7 +321,7 @@ class ErpController extends Controller
 
     // Replace every ERP record with the sample data of the design
     public function resetData(){
-        $this->authorizeSettings();
+        abort_unless(\App\Support\Access::can('erpSettings', 'reset'), 403);
         (new ErpSampleSeeder)->run();
         return back()->with('toast', 'Sample data restored');
     }
@@ -561,7 +561,7 @@ class ErpController extends Controller
     }
 
     private function authorizeSettings(){
-        abort_unless(WebsiteMenu::can('appsSetting', 'general'), 403);
+        abort_unless(\App\Support\Access::can('erpSettings', 'edit'), 403);
     }
 
     // Select options of the add / edit forms (design: courseOpts, studentOpts, batchOpts, trainerOpts)
